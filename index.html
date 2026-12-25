@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مدیریت کلاس</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <h1>مدیریت کلاس</h1>
+  <div class="topbar">
+    <label>مدرسه:
+      <select id="schoolSelect" onchange="changeSchool()"></select>
+    </label>
+    <label>کلاس:
+      <select id="classSelect" onchange="changeClass()"></select>
+    </label>
+  </div>
+</header>
+
+<main>
+
+  <!-- ۱. مدرسه‌ها -->
+  <section>
+    <h2>۱. مدرسه‌ها</h2>
+    <div class="row">
+      <input id="newSchool" placeholder="نام مدرسه‌ی جدید">
+      <button onclick="addSchool()">افزودن مدرسه</button>
+      <button class="danger" onclick="deleteSchool()">حذف مدرسه‌ی انتخاب‌شده</button>
+    </div>
+  </section>
+
+  <!-- ۲. دانش‌آموزان -->
+  <section>
+    <h2>۲. دانش‌آموزان</h2>
+
+    <h3>افزودن دستی</h3>
+    <div class="row">
+      <input id="stName" placeholder="نام و نام خانوادگی">
+      <input id="stFather" placeholder="نام پدر">
+      <input id="stCode" placeholder="کد دانش‌آموزی">
+      <input id="stNational" placeholder="کد ملی (اختیاری)">
+      <input id="stClass" placeholder="کلاس، مثلاً هفتم ۷/۱">
+      <button onclick="addStudentManual()">افزودن</button>
+    </div>
+
+    <h3>ورود لیست از PDF</h3>
+    <div class="row">
+      <input type="file" id="pdfFile" accept="application/pdf" onchange="onPdfChosen()">
+    </div>
+
+    <div id="importBox" class="hidden">
+      <div class="row">
+        <label>مدرسه: <input id="impSchool" oninput="renderPreview()"></label>
+        <label>کلاس: <input id="impClass" oninput="renderPreview()"></label>
+      </div>
+      <p class="hint">برای هر ستون مشخص کنید چه اطلاعاتی است. ستون‌های ناخواسته را «نادیده» بگذارید. کدهای تکراری در همان مدرسه وارد نمی‌شوند.</p>
+      <div id="mapRow" class="row"></div>
+      <div id="previewWrap"></div>
+      <div class="row">
+        <button onclick="importPending()">تأیید و ورود لیست</button>
+      </div>
+    </div>
+
+    <h3>لیست دانش‌آموزان کلاس</h3>
+    <div id="studentList"></div>
+  </section>
+
+  <!-- ۳. حضور و غیاب -->
+  <section>
+    <h2>۳. حضور و غیاب</h2>
+    <div class="row">
+      <label>تاریخ: <input id="attDate" class="jdate" placeholder="۱۴۰۵/۰۵/۱۲"></label>
+      <label>وضعیت:
+        <select id="attStatus">
+          <option>حاضر</option>
+          <option>غایب</option>
+          <option>تأخیر</option>
+        </select>
+      </label>
+      <button onclick="addAttendance()">ثبت حضور و غیاب</button>
+    </div>
+    <p class="hint">دانش‌آموزان را انتخاب کنید. اگر برای همان تاریخ قبلاً ثبت شده باشد، رکورد قبلی جایگزین می‌شود.</p>
+    <div id="attChecks" class="checks"></div>
+    <div id="attTable"></div>
+  </section>
+
+  <!-- ۴. نمرات درسی -->
+  <section>
+    <h2>۴. نمرات درسی</h2>
+    <div class="row">
+      <label>دانش‌آموز: <select id="gradeStudent"></select></label>
+      <input id="gSubject" placeholder="نام درس">
+      <input id="gScore" type="number" min="0" max="20" step="0.25" placeholder="نمره (۰ تا ۲۰)">
+      <input id="gradeDate" class="jdate" placeholder="تاریخ شمسی">
+      <button onclick="addGrade()">ثبت نمره</button>
+    </div>
+    <p class="hint">اگر تاریخ خالی بماند، تاریخ امروز ثبت می‌شود.</p>
+    <div id="gradeTable"></div>
+  </section>
+
+  <!-- ۵. امتیاز مثبت / منفی -->
+  <section>
+    <h2>۵. امتیاز مثبت / منفی</h2>
+    <div class="row">
+      <label>نوع:
+        <select id="beType" onchange="renderChips()">
+          <option value="pos">مثبت</option>
+          <option value="neg">منفی</option>
+        </select>
+      </label>
+      <label>مقدار: <input id="beValue" type="number" min="0" step="0.25" placeholder="پیش‌فرض"></label>
+      <label>موضوع: <input id="beReason" placeholder="یا از دکمه‌های زیر انتخاب کنید"></label>
+      <label>تاریخ: <input id="beDate" class="jdate" placeholder="تاریخ شمسی"></label>
+    </div>
+
+    <div id="chips" class="chips"></div>
+
+    <p class="hint">دانش‌آموزان را انتخاب کنید و سپس ثبت کنید.</p>
+    <div id="beChecks" class="checks"></div>
+    <div class="row">
+      <button onclick="addBehavior()">ثبت امتیاز</button>
+    </div>
+
+    <details>
+      <summary>تنظیمات مقادیر و موضوعات</summary>
+      <div class="row">
+        <label>مقدار پیش‌فرض مثبت: <input id="setPos" type="number" min="0" step="0.25"></label>
+        <label>مقدار پیش‌فرض منفی: <input id="setNeg" type="number" min="0" step="0.25"></label>
+      </div>
+      <div class="row">
+        <div class="grow">
+          <label>موضوعات مثبت</label>
+          <textarea id="setPosReasons"></textarea>
+        </div>
+        <div class="grow">
+          <label>موضوعات منفی</label>
+          <textarea id="setNegReasons"></textarea>
+        </div>
+      </div>
+      <p class="hint">هر خط یک موضوع. برای مقدار اختصاصی بنویسید: «متن | مقدار» مثلاً «تأخیر در ورود به کلاس | 0.5». اگر مقدار ننویسید، مقدار پیش‌فرض همان نوع استفاده می‌شود. تغییرات فقط برای ثبت‌های جدید اعمال می‌شود.</p>
+      <button onclick="saveSettings()">ذخیره تنظیمات</button>
+    </details>
+
+    <div id="behTable"></div>
+  </section>
+
+  <!-- ۶. کارنامه -->
+  <section>
+    <h2>۶. کارنامه‌ی کلاس</h2>
+    <div class="row">
+      <button onclick="exportExcel()">خروجی Excel (کل کلاس)</button>
+      <button onclick="exportPdf()">خروجی PDF (چاپ)</button>
+    </div>
+    <div id="summaryWrap"></div>
+  </section>
+
+  <!-- ۷. پرونده‌ی دانش‌آموز -->
+  <section>
+    <h2>۷. پرونده‌ی دانش‌آموز</h2>
+    <div class="row">
+      <select id="profStudent" onchange="renderProfile()"></select>
+      <button onclick="exportProfilePdf()">PDF پرونده</button>
+      <button onclick="exportProfileExcel()">Excel پرونده</button>
+    </div>
+    <div id="profile"></div>
+  </section>
+
+  <!-- ۸. پشتیبان -->
+  <section>
+    <h2>۸. پشتیبان‌گیری</h2>
+    <div class="row">
+      <button onclick="exportData()">ذخیره‌ی پشتیبان (JSON)</button>
+      <input type="file" id="restoreFile" accept="application/json" onchange="restoreData()">
+    </div>
+    <p class="warn">⚠ این برنامه اطلاعات را فقط در همین مرورگر ذخیره می‌کند. فایل‌های PDF، JSON و Excel شامل اطلاعات حساس دانش‌آموزان‌اند. آن‌ها را در مخزن گیت یا جای عمومی قرار ندهید.</p>
+  </section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
