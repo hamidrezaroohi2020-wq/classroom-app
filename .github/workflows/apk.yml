@@ -20,8 +20,7 @@ jobs:
       - name: Create Android project
         run: |
           mkdir -p android/app/src/main/res/values android/app/src/main/res/drawable
-          cp icon-192.png android/app/src/main/res/drawable/icon.png
-
+cp icon-192.png.jpg android/app/src/main/res/drawable/icon.jpg
           cat > android/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
